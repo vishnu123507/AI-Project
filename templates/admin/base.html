@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin Console - BrickVision{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Sticky Header Navbar -->
+        <nav class="top-navbar" style="border-bottom: 2px solid rgba(239, 68, 68, 0.15);">
+            <a href="/" class="brand-wrapper">
+                <div class="brand-logo" style="background: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid rgba(255, 255, 255, 0.15);">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z" fill="rgba(251, 191, 36, 0.2)" stroke="#fbbf24"/>
+                        <path d="M2 7v10l10 5V12L2 7z" fill="rgba(217, 119, 6, 0.2)" stroke="#d97706"/>
+                        <path d="M22 7v10l-10 5V12l10-5z" fill="rgba(245, 158, 11, 0.2)" stroke="#f59e0b"/>
+                    </svg>
+                </div>
+                <span class="brand-name">Brick<span style="color: #d97706;">Vision</span><span style="font-size: 11px; font-weight: 800; color: var(--color-danger); letter-spacing: 0.5px; text-transform: uppercase; margin-left: 8px;">Admin</span></span>
+            </a>
+            
+            <ul class="navbar-links">
+                <li class="navbar-item {% if request.path == '/admin/dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('admin_dashboard') }}">Analytics Dashboard</a>
+                </li>
+                <li class="navbar-item {% if request.path == '/admin/users' %}active{% endif %}">
+                    <a href="{{ url_for('admin_users') }}">Manage Users</a>
+                </li>
+                <li class="navbar-item {% if request.path == '/admin/predictions' %}active{% endif %}">
+                    <a href="{{ url_for('admin_predictions') }}">All Predictions</a>
+                </li>
+                <li class="navbar-item">
+                    <a href="/" style="color: var(--text-secondary);">Go to Website</a>
+                </li>
+            </ul>
+            
+            <div class="navbar-user" style="position: relative;">
+                <div class="user-profile-badge" id="adminDropdownTrigger" style="background: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.2); cursor: pointer; display: flex; align-items: center; gap: 8px; user-select: none;">
+                    <div class="user-avatar-circle" style="background: var(--color-danger);">
+                        AD
+                    </div>
+                    <span>Administrator</span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 2px; transition: transform 0.2s;" id="dropdownChevron">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+                
+                <div class="dropdown-menu" id="adminDropdownMenu" style="display: none; position: absolute; top: calc(100% + 8px); right: 0; background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05); z-index: 1000; min-width: 180px; padding: 6px; overflow: hidden; animation: fadeIn 0.15s ease-out;">
+                    <a href="{{ url_for('admin_profile') }}" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--text-secondary); text-decoration: none; border-radius: 6px; font-size: 13px; transition: all 0.2s; text-align: left;" class="admin-dropdown-item">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        Profile Management
+                    </a>
+                    <hr style="border: 0; border-top: 1px solid rgba(0, 0, 0, 0.06); margin: 6px 0;">
+                    <a href="{{ url_for('admin_logout') }}" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--color-danger); text-decoration: none; border-radius: 6px; font-size: 13px; transition: all 0.2s; text-align: left;" class="admin-dropdown-item danger-item">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        Exit Portal
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Flash Alerts -->
+            <div class="alert-container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <style>
+        .admin-dropdown-item {
+            cursor: pointer;
+        }
+        .admin-dropdown-item:hover {
+            background: rgba(37, 99, 235, 0.05);
+            color: var(--color-primary) !important;
+        }
+        .admin-dropdown-item.danger-item:hover {
+            background: rgba(239, 68, 68, 0.05);
+            color: var(--color-danger) !important;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const trigger = document.getElementById('adminDropdownTrigger');
+            const menu = document.getElementById('adminDropdownMenu');
+            const chevron = document.getElementById('dropdownChevron');
+            
+            if (trigger && menu) {
+                trigger.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isVisible = menu.style.display === 'block';
+                    menu.style.display = isVisible ? 'none' : 'block';
+                    if (chevron) {
+                        chevron.style.transform = isVisible ? 'rotate(0deg)' : 'rotate(180deg)';
+                    }
+                });
+                
+                document.addEventListener('click', function() {
+                    menu.style.display = 'none';
+                    if (chevron) {
+                        chevron.style.transform = 'rotate(0deg)';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

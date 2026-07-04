@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Properties - BrickVision{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Full viewport carousel styling */
+    .carousel-lane-container {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 40px;
+    }
+    .carousel-lane {
+        width: 100vw;
+        position: relative;
+        left: 50%;
+        right: 50%;
+        margin-left: -50vw;
+        margin-right: -50vw;
+        overflow: hidden;
+        padding: 10px 0;
+    }
+    .carousel-lane-title {
+        font-size: 16px;
+        font-weight: 700;
+        margin: 15px 0 10px 0;
+        color: var(--text-primary);
+        font-family: var(--font-outfit);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .carousel-lane-track {
+        display: flex;
+        gap: 20px;
+        width: max-content;
+    }
+    
+    /* Scroll animations */
+    .scroll-left {
+        animation: scrollLeft 45s linear infinite;
+    }
+    .scroll-right {
+        animation: scrollRight 45s linear infinite;
+    }
+    .carousel-lane-track:hover {
+        animation-play-state: paused;
+    }
+    
+    @keyframes scrollLeft {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(calc(-50% - 10px)); }
+    }
+    @keyframes scrollRight {
+        0% { transform: translateX(calc(-50% - 10px)); }
+        100% { transform: translateX(0); }
+    }
+
+    /* Property Card inside Carousel */
+    .carousel-card {
+        width: 300px;
+        flex-shrink: 0;
+        background: var(--bg-card);
+        border: 1px solid var(--border-light);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+        transition: var(--transition-smooth);
+    }
+    .carousel-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--border-light-active);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+    }
+    .carousel-card-img {
+        height: 150px;
+        background-size: cover;
+        background-position: center;
+        position: relative;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- START: Searchable inventory grid -->
+<div style="margin-bottom: 20px;">
+    <h3 style="font-size: 20px; font-family: var(--font-outfit); font-weight: 700; color: var(--text-primary);">Search Properties Inventory</h3>
+    <p style="color: var(--text-secondary); font-size: 13px; margin-top: 4px;">Filter the complete database of 100 properties by zone or name.</p>
+</div>
+
+<!-- Filters bar -->
+<div class="glass-panel" style="padding: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <span style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Sort By Zone:</span>
+        <div class="pill-selector">
+            <span class="pill-label" style="background: var(--color-primary); color: white;" onclick="filterLocation('All')">All Zones</span>
+            <span class="pill-label" onclick="filterLocation('Beachfront')">Beachfront</span>
+            <span class="pill-label" onclick="filterLocation('City Center')">City Center</span>
+            <span class="pill-label" onclick="filterLocation('Uptown')">Uptown</span>
+            <span class="pill-label" onclick="filterLocation('Suburbs')">Suburbs</span>
+            <span class="pill-label" onclick="filterLocation('Rural')">Rural</span>
+            <span class="pill-label" onclick="filterLocation('Downtown')">Downtown</span>
+            <span class="pill-label" onclick="filterLocation('Boundary')">Boundary</span>
+        </div>
+    </div>
+    
+    <div style="flex-grow: 1; max-width: 300px;">
+        <input type="text" id="prop-search" class="form-control" placeholder="Search by name or city..." onkeyup="renderGrid(true)">
+    </div>
+</div>
+
+<!-- Properties Grid -->
+<div class="properties-grid" id="properties-list" style="margin-bottom: 20px;">
+    <!-- Javascript populated -->
+</div>
+
+<div id="see-more-container" style="text-align: center; margin-bottom: 40px;">
+    <!-- See More Button populated dynamically -->
+</div>
+
+<hr style="border: 0; border-top: 1px solid var(--border-light); margin: 40px 0;">
+
+<!-- END: Slideshow Showcase Header -->
+<div style="margin-bottom: 10px;">
+    <h3 style="font-size: 20px; font-family: var(--font-outfit); font-weight: 700; color: var(--color-primary); display: flex; align-items: center; gap: 8px;">
+        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+        AI Property Valuation Showcase
+    </h3>
+    <p style="color: var(--text-secondary); font-size: 13px; margin-top: 4px;">Dynamic, infinite-scrolling slideshow showcasing our expanded database of 100 properties.</p>
+</div>
+
+<!-- Sliding Carousels Lanes -->
+<div class="carousel-lane-container">
+    <!-- Lane 1: Beachfront / Beach Side -->
+    <div>
+        <div class="carousel-lane-title">🏖️ Beach Side & Waterfront Properties</div>
+        <div class="carousel-lane">
+            <div class="carousel-lane-track scroll-left" id="track-1">
+                <!-- Javascript populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Lane 2: City Center & Uptown -->
+    <div>
+        <div class="carousel-lane-title">🏙️ Premium City Center & Uptown Luxury</div>
+        <div class="carousel-lane">
+            <div class="carousel-lane-track scroll-right" id="track-2">
+                <!-- Javascript populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Lane 3: Other Zones -->
+    <div>
+        <div class="carousel-lane-title">🏡 Suburbs, Rural & Downtown Estates</div>
+        <div class="carousel-lane">
+            <div class="carousel-lane-track scroll-left" id="track-3">
+                <!-- Javascript populated -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Configuration details
+    const citiesList = ["Chennai", "Mumbai", "Kochi", "Goa", "Bengaluru", "Delhi", "Pune", "Hyderabad", "Kolkata", "Ahmedabad", "Jaipur", "Lucknow", "Chandigarh", "Surat", "Visakhapatnam", "Patna"];
+    const zoneDetails = {
+        "Beachfront": {
+            names: ["Oceanic Crest Villa", "Aqua Vista Suite", "Seaside Sanctuary", "Palm Beach Retreat", "Wave Crest Manor", "Golden Sands Estate", "Blue Horizon Villa", "Coastal Breeze Villa", "Coral Reef Mansion", "Marina Bay Loft"],
+            multiplier: 1.8,
+            icon: "🏖️"
+        },
+        "City Center": {
+            names: ["Metropolitan Hub Loft", "Grand Avenue Residency", "Highrise Heights Suite", "Plaza View Flat", "Capital Tower Penthouse", "City Core Apartment", "Meridian Executive Suite", "Urban Elite Condo", "Civic Center Plaza", "Skyline Central Loft"],
+            multiplier: 2.2,
+            icon: "🏙️"
+        },
+        "Uptown": {
+            names: ["Summit Ridge Mansion", "Uptown Crest Villa", "Heights Vista Manor", "Premium Valley Estate", "Clifton Hill Suite", "Grandview Heights Condo", "Belvedere Ridge Villa", "Highland Peak Estate", "Ascot Manor Penthouse", "Uptown Park Residence"],
+            multiplier: 1.3,
+            icon: "🏔️"
+        },
+        "Suburbs": {
+            names: ["Greenwood Family Home", "Oakridge Suburban Villa", "Maplewood Estate", "Pine Grove Cottage", "Meadow View Residency", "Silverwood Mansion", "Riverdale Homestead", "Fairview Garden Villa", "Whispering Pines Estate", "Sunnyvale Family Residence"],
+            multiplier: 1.0,
+            icon: "🏡"
+        },
+        "Rural": {
+            names: ["Meadowvale Farmstead", "Rustic Hills Cottage", "Valley Creek Farmhouse", "Mountain Retreat Cabin", "Forest Glade Lodge", "Green Pastures Ranch", "Harvest Hill Estate", "Wildflower Meadows Cottage", "Stone Bridge Homestead", "Countryside Manor"],
+            multiplier: 0.7,
+            icon: "🌳"
+        },
+        "Downtown": {
+            names: ["Downtown Skyloft", "Broadstreet Penthouse", "Transit Hub Flat", "Finance Square Apartment", "Market Place Studio", "Metro Plaza Loft", "Downtown Core Condo", "Union Station Residency", "Harbor View Penthouse", "Central Square Apartment"],
+            multiplier: 1.4,
+            icon: "🏬"
+        },
+        "Boundary": {
+            names: ["Outskirts Ridge Villa", "Boundary Line Cabin", "Peripheral Valley Estate", "City Border Cottage", "Green Belt Homestead", "Limits End Retreat", "Rimside Family Residence", "Outer Ring Villa", "Terminus Crest Manor", "Fringe Horizon Cabin"],
+            multiplier: 0.55,
+            icon: "🚧"
+        }
+    };
+    const cityMultipliers = {
+        'Mumbai': 2.5,
+        'Delhi': 2.0,
+        'Bengaluru': 1.8,
+        'Chennai': 1.5,
+        'Pune': 1.4,
+        'Hyderabad': 1.4,
+        'Kolkata': 1.3,
+        'Ahmedabad': 1.2,
+        'Goa': 1.2,
+        'Kochi': 1.1,
+        'Jaipur': 1.0,
+        'Lucknow': 1.0,
+        'Chandigarh': 1.1,
+        'Surat': 1.0,
+        'Visakhapatnam': 0.9,
+        'Patna': 0.8
+    };
+
+    // Curated high-availability verified Unsplash house URLs to avoid loading issues
+    const unsplashImages = [
+        "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1583608205776-bfd35f0d9f83?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1523217582562-09d0def993a6?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1502005229762-fc1b2b812ca5?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=600&q=80"
+    ];
+
+    // Generate 100 Properties
+    const allProperties = [];
+    for (let i = 1; i <= 100; i++) {
+        let zone = "Suburbs";
+        if (i <= 30) {
+            zone = "Beachfront";
+        } else if (i <= 55) {
+            zone = (i % 2 === 0) ? "City Center" : "Uptown";
+        } else if (i <= 75) {
+            zone = (i % 2 === 0) ? "Downtown" : "Boundary";
+        } else {
+            const remainingZones = ["Suburbs", "Rural"];
+            zone = remainingZones[i % remainingZones.length];
+        }
+        
+        const city = citiesList[i % citiesList.length];
+        const details = zoneDetails[zone];
+        const baseName = details.names[(i * 3) % details.names.length];
+        const name = `${city} ${baseName}`;
+        
+        const bedrooms = (i % 4) + 2; 
+        const bathrooms = (i % 3) + 1.5; 
+        const sqft_living = (i % 5) * 800 + 1200; 
+        const ptypeList = ["Independent House", "Apartment", "Penthouse", "Villa"];
+        const ptype = ptypeList[i % ptypeList.length];
+        const ptypeMultipliers = {
+            'Villa': 1.6,
+            'Penthouse': 1.4,
+            'Independent House': 1.1,
+            'Apartment': 0.9
+        };
+        const ptypeMultiplier = ptypeMultipliers[ptype];
+        const price = Math.round(sqft_living * 25000 * details.multiplier * (cityMultipliers[city] || 1.0) * ptypeMultiplier);
+        const image = unsplashImages[i % unsplashImages.length];
+        
+        allProperties.push({
+            id: i,
+            name: name,
+            city: city,
+            zone: zone,
+            ptype: ptype,
+            bedrooms: bedrooms,
+            bathrooms: bathrooms,
+            sqft_living: sqft_living,
+            price: price,
+            image: image,
+            icon: details.icon
+        });
+    }
+
+    // Indian Currency Formatter
+    function formatPrice(value) {
+        if (value >= 10000000) { 
+            return (value / 10000000).toFixed(2) + " Cr";
+        } else if (value >= 100000) { 
+            return (value / 100000).toFixed(2) + " Lakh";
+        } else {
+            return "₹" + value.toLocaleString('en-IN');
+        }
+    }
+
+    // Render Carousels lanes
+    function renderCarousels() {
+        const track1Data = allProperties.slice(0, 35);
+        const track2Data = allProperties.slice(35, 70);
+        const track3Data = allProperties.slice(70, 100);
+
+        const renderTrackHtml = (data) => {
+            // Duplicate array items for seamless looping
+            const doubleData = [...data, ...data];
+            return doubleData.map(p => `
+                <div class="carousel-card">
+                    <div class="carousel-card-img" style="background-image: linear-gradient(185deg, rgba(37, 99, 235, 0.05), rgba(15, 23, 42, 0.45)), url('${p.image}');">
+                        <span class="pill-label" style="position: absolute; top: 12px; left: 12px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(4px); color: var(--text-primary); border: none; font-size: 11px; padding: 4px 10px;">${p.icon} ${p.zone}</span>
+                    </div>
+                    <div style="padding: 16px;">
+                        <span style="font-size: 11px; color: var(--color-primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">${p.city}</span>
+                        <h4 style="font-size: 15px; font-weight: 700; margin: 4px 0 8px 0; font-family: var(--font-outfit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${p.name}">${p.name}</h4>
+                        <p style="color: var(--text-secondary); font-size: 12px; margin-bottom: 12px;">${p.bedrooms} beds · ${p.bathrooms} baths · ${p.sqft_living} sqft · ${p.ptype}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-light); padding-top: 10px;">
+                            <span style="font-size: 11px; color: var(--text-muted);">AI Valuation</span>
+                            <strong style="color: var(--color-primary); font-size: 14px; font-family: var(--font-outfit);">${formatPrice(p.price)}</strong>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        document.getElementById('track-1').innerHTML = renderTrackHtml(track1Data);
+        document.getElementById('track-2').innerHTML = renderTrackHtml(track2Data);
+        document.getElementById('track-3').innerHTML = renderTrackHtml(track3Data);
+    }
+
+    // Grid rendering with display limits & pagination
+    let currentFilter = 'All';
+    let displayLimit = 10;
+
+    function renderGrid(resetLimit = false) {
+        if (resetLimit) {
+            displayLimit = 10;
+        }
+
+        const query = document.getElementById('prop-search').value.toLowerCase();
+        const gridContainer = document.getElementById('properties-list');
+        const seeMoreContainer = document.getElementById('see-more-container');
+        
+        const filtered = allProperties.filter(p => {
+            const matchZone = (currentFilter === 'All' || p.zone === currentFilter);
+            const matchSearch = p.name.toLowerCase().includes(query) || p.city.toLowerCase().includes(query);
+            return matchZone && matchSearch;
+        });
+        
+        if (filtered.length === 0) {
+            gridContainer.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px;">
+                    <h3 style="color: var(--text-secondary); font-size: 16px;">No properties match your filter criteria.</h3>
+                </div>
+            `;
+            seeMoreContainer.innerHTML = '';
+            return;
+        }
+        
+        const visible = filtered.slice(0, displayLimit);
+        
+        gridContainer.innerHTML = visible.map(p => `
+            <div class="glass-panel property-card-item" data-location="${p.zone}" style="overflow: hidden; border-radius: 15px;">
+                <div class="property-img" style="background-image: linear-gradient(185deg, rgba(37, 99, 235, 0.1), rgba(15, 23, 42, 0.45)), url('${p.image}');"></div>
+                <div style="padding: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span class="pill-label" style="background: rgba(37,99,235,0.08); color: var(--color-primary); border-color: transparent; margin: 0; display: inline-block;">${p.icon} ${p.zone}</span>
+                        <span style="font-size: 12px; color: var(--color-secondary); font-weight: 600;">${p.city}</span>
+                    </div>
+                    <h3 class="prop-title" style="font-size: 18px; margin-bottom: 8px; font-family: var(--font-outfit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${p.name}">${p.name}</h3>
+                    <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;">${p.bedrooms} beds · ${p.bathrooms} baths · ${p.sqft_living} sqft · ${p.ptype}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-light); padding-top: 15px;">
+                        <span style="font-size: 12px; color: var(--text-muted);">AI Valuation</span>
+                        <strong style="color: var(--color-primary); font-size: 16px; font-family: var(--font-outfit);">${formatPrice(p.price)}</strong>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        // Render see more button if there are more matching properties
+        if (filtered.length > displayLimit) {
+            seeMoreContainer.innerHTML = `
+                <button class="btn btn-secondary" onclick="showMoreProperties()" style="padding: 10px 24px; font-size: 14px; border-radius: 8px;">
+                    See More
+                </button>
+            `;
+        } else {
+            seeMoreContainer.innerHTML = '';
+        }
+    }
+
+    function showMoreProperties() {
+        displayLimit += 10;
+        renderGrid();
+    }
+
+    function filterLocation(zone) {
+        currentFilter = zone;
+        const pills = document.querySelectorAll('.pill-selector .pill-label');
+        pills.forEach(p => {
+            const text = p.textContent.trim();
+            if (text === zone || (zone === 'All' && text === 'All Zones')) {
+                p.style.backgroundColor = 'var(--color-primary)';
+                p.style.color = 'white';
+            } else {
+                p.style.backgroundColor = '#f1f5f9';
+                p.style.color = 'var(--text-secondary)';
+            }
+        });
+        renderGrid(true);
+    }
+
+    // Initialize layout scripts
+    window.addEventListener('DOMContentLoaded', () => {
+        renderCarousels();
+        renderGrid(true);
+    });
+</script>
+{% endblock %}

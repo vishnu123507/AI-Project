@@ -1,0 +1,167 @@
+========================================================================
+BRICKVISION - AI-POWERED PROPERTY VALUATION PLATFORM
+PROJECT DOCUMENTATION
+========================================================================
+
+1. OVERVIEW
+------------------------------------------------------------------------
+BrickVision is a premium, data-driven real estate valuation web application
+built using Python, Flask, SQLite, and Scikit-learn. The platform uses a 
+supervised Random Forest Regression model to predict property values based 
+on multi-dimensional parameters (geographic zone, city, property type, 
+living area, bedroom/bathroom counts, floors, amenities, quality grade, 
+and construction age). 
+
+The platform supports 16 covered cities in India and features interactive 
+user and administrator dashboards, analytics charts, dynamic properties 
+showcases, and historical valuation logging.
+
+2. TECHNOLOGY STACK
+------------------------------------------------------------------------
+- Core Backend: Python 3.x, Flask (v3.0.0+)
+- Machine Learning: Scikit-learn (Random Forest Regressor), Pandas, NumPy, Joblib
+- Database: SQLite3 (Local file-based relational database)
+- Frontend: HTML5, JavaScript (ES6+), Vanilla CSS3 (Custom Glassmorphism)
+- Visualization: Chart.js (CDN-delivered)
+
+3. PROJECT DIRECTORY STRUCTURE
+------------------------------------------------------------------------
+AI Project/
+├── app.py                   # Main Flask application, routes, and DB helpers
+├── train_model.py           # Model training and synthetic data generator script
+├── test_app.py              # Automated integration test suite
+├── requirements.txt         # Python package dependencies
+├── users.db                 # SQLite database file (auto-generated)
+├── models/                  # Serialized ML assets (auto-generated)
+│   ├── rf_model.pkl         # Trained Random Forest Regressor
+│   ├── scaler.pkl           # Feature scaler pipeline
+│   ├── metadata.pkl         # Model evaluation metrics & metadata lists
+│   └── feature_importance.pkl # Calculated feature weight dictionaries
+├── static/                  # Static assets (images, CSS styles)
+│   ├── css/
+│   │   └── style.css        # Core styling sheet (glassmorphism/dark theme)
+│   └── images/
+│       └── house_hero_bg.jpg # Home page hero background
+└── templates/               # Jinja2 HTML templates
+    ├── base.html            # Global user layout skeleton
+    ├── home.html            # Landing / welcome portal
+    ├── login.html           # Auth page (Register/Login tab toggles)
+    ├── predict.html         # AI prediction form and output cards
+    ├── history.html         # Chronological calculations log
+    ├── dashboard.html       # User statistics and trend graph dashboard
+    ├── analytics.html       # Price distributions and breakdown charts
+    ├── properties.html      # Interactive property showcases & simulation grid
+    └── admin/               # Platform administrator templates
+        ├── base.html        # Admin layout skeleton
+        ├── login.html       # Admin credentials gate
+        ├── dashboard.html   # System analytics & recent operations log
+        ├── users.html       # Registered user directory list
+        ├── user_detail.html # Deep dive inspection of an individual profile
+        └── predictions.html # Globalcalculations history audit logs
+
+4. DATABASE SCHEMA (users.db)
+------------------------------------------------------------------------
+The SQLite database consists of three core tables:
+
+A. `users` Table:
+   - `id`: INTEGER, Primary Key (Auto-increment)
+   - `name`: TEXT, User's full name (Not Null)
+   - `email`: TEXT, Unique identifier (Not Null, Unique)
+   - `phone`: TEXT, Phone number (Country Code + Number)
+   - `country`: TEXT, Country name
+   - `gender`: TEXT, Gender choice
+   - `age`: INTEGER, User's age (16 to 120)
+   - `password_hash`: TEXT, Scrypt-hashed password (Not Null)
+   - `created_at`: TEXT, Registration timestamp (Default: Current Time)
+
+B. `predictions` Table:
+   - `id`: INTEGER, Primary Key (Auto-increment)
+   - `user_id`: INTEGER, Foreign Key references `users(id)`
+   - `bedrooms`: INTEGER, Number of bedrooms (1 to 15)
+   - `bathrooms`: INTEGER, Number of bathrooms (1 to 10)
+   - `sqft_living`: INTEGER, Indoor living area in sq ft (500 to 25000)
+   - `sqft_lot`: INTEGER, Lot dimension in sq ft (1000 to 100000)
+   - `floors`: INTEGER, Building floor level (1 to 50)
+   - `waterfront`: INTEGER, Binary (0 = No Waterfront, 1 = Has view)
+   - `condition`: INTEGER, Condition score rating (1 to 5)
+   - `grade`: INTEGER, Quality grade score rating (3 to 12)
+   - `year_built`: INTEGER, Year of construction (1900 to 2024)
+   - `location`: TEXT, Geographic zone choice
+   - `city`: TEXT, Selected city name
+   - `property_type`: TEXT, Selected property type
+   - `garage`: INTEGER, Garage parking slots capacity (0 to 10)
+   - `pool`: INTEGER, Binary (0 = No Pool, 1 = Has private pool)
+   - `predicted_price`: REAL, Final AI evaluated price in INR (Crores-scaled)
+   - `created_at`: TEXT, Evaluation timestamp (Default: Current Time)
+
+C. `admin_profile` Table:
+   - `id`: INTEGER, Primary Key (Auto-increment)
+   - `name`: TEXT, Admin name
+   - `email`: TEXT, Unique admin email (Not Null, Unique)
+   - `phone`: TEXT, Phone number
+   - `country`: TEXT, Country name
+   - `password_hash`: TEXT, Scrypt-hashed password (Not Null)
+
+5. MACHINE LEARNING ENGINE
+------------------------------------------------------------------------
+A. Data Generation & Coefficients:
+   Synthetic data (2,000 samples) is dynamically generated during training using 
+   coefficients representing realistic Indian real-estate values.
+   - Base Price Equation:
+     Base Price = sqft_living * 1200 + bedrooms * 200000 + bathrooms * 150000 
+                  + grade * 300000 + condition * 100000 + waterfront * 2000000 
+                  + pool * 500000 + garage * 250000 - age * 5000
+   
+   - Multipliers Applied:
+     Final Price = Base Price * LocationMultiplier * CityMultiplier * PtypeMultiplier
+
+B. Multiplier Factors:
+   - Geographic Zone Multipliers (Location):
+     - City Center: 2.2      (Premium center multiplier)
+     - Beachfront: 1.8       (High valuation water view)
+     - Downtown: 1.4
+     - Uptown: 1.3
+     - Suburbs: 1.0
+     - Rural: 0.7
+     - Boundary: 0.55        (Low boundary/outskirts multiplier)
+
+   - Covered Cities (16 Cities):
+     - Mumbai: 2.5           - Chennai: 1.5          - Kolkata: 1.3
+     - Delhi: 2.0            - Pune: 1.4             - Ahmedabad: 1.2
+     - Bengaluru: 1.8        - Hyderabad: 1.4        - Goa: 1.2
+     - Kochi: 1.1            - Jaipur: 1.0           - Lucknow: 1.0
+     - Chandigarh: 1.1       - Surat: 1.0            - Visakhapatnam: 0.9
+     - Patna: 0.8
+
+   - Property Types:
+     - Villa: 1.6
+     - Penthouse: 1.4
+     - Independent House: 1.1
+     - Apartment: 0.9
+
+C. Feature Pipeline:
+   - Scaler: StandardScaler standardizes continuous elements.
+   - Regressor: RandomForestRegressor (200 estimators, max depth 15, multi-threaded).
+   - Saved artifacts: Serialized binary assets dumped to `models/` folder via Joblib.
+
+6. OPERATIONAL SETUP & STARTUP
+------------------------------------------------------------------------
+A. Prerequisites:
+   Install core dependencies listed in requirements.txt:
+   `pip install -r requirements.txt`
+
+B. Model Training (Run once initially or whenever coefficients change):
+   `python train_model.py`
+   This outputs dataset parameters, R2 scores, and serialized ML assets.
+
+C. Launch Application:
+   `python app.py`
+   Serves local debug server on default port: http://127.0.0.1:5000
+
+D. Run Integration Test Suite:
+   `python test_app.py`
+   Verifies registration, predictions, profile pages, and administrative portals.
+
+========================================================================
+BRICKVISION DEVELOPMENT TEAM - MAY 2026
+========================================================================

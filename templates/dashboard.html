@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - BrickVision{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Content Title -->
+<div class="content-header">
+    <div class="header-title">
+        <h1>Welcome Back, {{ session.get('name') }}!</h1>
+        <p>Real-time valuation summaries and market estimates dashboard.</p>
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="glass-panel stat-card">
+        <div class="stat-info">
+            <h3>Calculations Run</h3>
+            <p>{{ stats['total_predictions'] or 0 }}</p>
+        </div>
+        <div class="stat-icon primary">
+            <svg stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+        </div>
+    </div>
+    <div class="glass-panel stat-card">
+        <div class="stat-info">
+            <h3>Average Valuation</h3>
+            <p>
+                {% if stats['avg_price'] %}
+                    ₹{{ stats['avg_price'] | indian_currency }}
+                {% else %}
+                    ₹0.00
+                {% endif %}
+            </p>
+        </div>
+        <div class="stat-icon secondary">
+            <svg stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>
+    </div>
+    <div class="glass-panel stat-card">
+        <div class="stat-info">
+            <h3>Max Property Value</h3>
+            <p>
+                {% if stats['max_price'] %}
+                    ₹{{ stats['max_price'] | indian_currency }}
+                {% else %}
+                    ₹0.00
+                {% endif %}
+            </p>
+        </div>
+        <div class="stat-icon accent">
+            <svg stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+            </svg>
+        </div>
+    </div>
+</div>
+
+<!-- Charts and Details Section -->
+<div class="charts-grid">
+    <!-- Left Column: Charts -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- Chart Box 1: Valuation Trends -->
+        <div class="glass-panel chart-card">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <h2>Valuation Trends</h2>
+                    <p style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Last 10 estimates run on BrickVision</p>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="prediction-trend-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart Box 2: Valuations Per Month -->
+        <div class="glass-panel chart-card">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <h2>Valuations Per Month</h2>
+                    <p style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Monthly change in valuation requests</p>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="monthly-predictions-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column widgets -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- User Profile Card -->
+        <div class="glass-panel" style="padding: 24px;">
+            <h3 style="font-size: 16px; margin-bottom: 15px; border-bottom: 1px solid var(--border-glass); padding-bottom: 8px;">
+                User Profile Summary
+            </h3>
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+                <div class="profile-avatar" style="width: 54px; height: 54px; font-size: 20px;">
+                    {{ profile['name'][0].upper() }}
+                </div>
+                <div>
+                    <h4 style="font-size: 16px;">{{ profile['name'] }}</h4>
+                    <p style="color: var(--text-muted); font-size: 12px;">{{ profile['email'] }}</p>
+                </div>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Age / Gender:</span>
+                    <span>{{ profile['age'] }} yrs / {{ profile['gender'] }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Country:</span>
+                    <span>{{ profile['country'] or 'Not set' }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Phone:</span>
+                    <span>{{ profile['phone'] or 'Not set' }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Member Since:</span>
+                    <span>{{ profile['created_at'].split(' ')[0] }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Previous Valuation History Widget -->
+        <div class="glass-panel" style="padding: 24px;">
+            <h3 style="font-size: 16px; margin-bottom: 15px; border-bottom: 1px solid var(--border-glass); padding-bottom: 8px; color: var(--color-primary); display: flex; align-items: center; gap: 8px;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Recent Predictions
+            </h3>
+            
+            {% if recent_predictions %}
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    {% for p in recent_predictions %}
+                        <div style="padding: 10px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                            <div>
+                                <span style="font-size: 11px; color: var(--text-muted); display: block;">{{ p['created_at'].split(' ')[0] if p['created_at'] else '' }} · {{ p['location'] }}</span>
+                                <strong style="font-size: 13px; color: var(--text-primary); font-family: var(--font-outfit); display: block;">{{ p['sqft_living'] }} sqft · {{ p['property_type'] or 'House' }}</strong>
+                            </div>
+                            <div style="text-align: right;">
+                                <strong style="color: var(--color-primary); font-size: 14px; font-family: var(--font-outfit); display: block;">₹{{ p['predicted_price'] | indian_currency }}</strong>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <a href="/history" style="font-size: 12px; color: var(--color-accent); text-decoration: none; font-weight: 600; text-align: center; display: block; margin-top: 5px;">View Full History →</a>
+                </div>
+            {% else %}
+                <p style="color: var(--text-secondary); font-size: 13px; text-align: center; padding: 20px 0;">No predictions run yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const ctx = document.getElementById('prediction-trend-chart').getContext('2d');
+        
+        const chartLabels = {{ chart_data['labels']|tojson }};
+        const chartPrices = {{ chart_data['prices']|tojson }};
+        
+        if (chartPrices.length === 0) {
+            // Placeholder text if no predictions
+            ctx.font = "14px Inter";
+            ctx.fillStyle = "#94a3b8";
+            ctx.textAlign = "center";
+            ctx.fillText("No valuation history recorded yet. Run a prediction to populate.", ctx.canvas.width/2, ctx.canvas.height/2);
+            return;
+        }
+
+        // Gradient Fill for line/bar chart
+        const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(99, 102, 241, 0.45)');
+        gradient.addColorStop(1, 'rgba(99, 102, 241, 0.01)');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'Valued Price (₹)',
+                    data: chartPrices,
+                    backgroundColor: gradient,
+                    borderColor: '#6366f1',
+                    borderWidth: 2,
+                    borderRadius: 6,
+                    barThickness: 28,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(context.parsed.y);
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            callback: function(value) {
+                                return '₹' + (value / 100000).toFixed(1) + 'L';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Monthly Predictions Chart
+        const monthlyCtx = document.getElementById('monthly-predictions-chart').getContext('2d');
+        const monthlyData = {{ monthly_chart_data|tojson }};
+        
+        const monthlyGradient = monthlyCtx.createLinearGradient(0, 0, 0, 300);
+        monthlyGradient.addColorStop(0, 'rgba(16, 185, 129, 0.45)'); // Emerald Green
+        monthlyGradient.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+        
+        new Chart(monthlyCtx, {
+            type: 'line',
+            data: {
+                labels: monthlyData.labels,
+                datasets: [{
+                    label: 'Valuations Run',
+                    data: monthlyData.counts,
+                    backgroundColor: monthlyGradient,
+                    borderColor: '#10b981', // Emerald green
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#10b981',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            stepSize: 1,
+                            precision: 0
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

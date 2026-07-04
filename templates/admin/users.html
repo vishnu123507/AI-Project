@@ -1,0 +1,88 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}User Management - BrickVision{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-title">
+        <h1>User Account Management</h1>
+        <p>List of registered user profiles. View statistics and manage platform registrations.</p>
+    </div>
+</div>
+
+<div class="glass-panel" style="padding: 30px; margin-bottom: 35px;">
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>UID</th>
+                    <th>User Profile</th>
+                    <th>Demographics</th>
+                    <th>Region</th>
+                    <th style="text-align: center;">Estimations Run</th>
+                    <th>Join Date</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td style="font-family: monospace; color: var(--text-muted);">
+                            #{{ u['id'] }}
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div class="profile-avatar" style="width: 36px; height: 36px; font-size: 13px; background: linear-gradient(135deg, var(--color-primary), var(--color-accent));">
+                                    {{ u['name'][0].upper() }}
+                                </div>
+                                <div style="display: flex; flex-direction: column;">
+                                    <span style="font-weight: 500;">{{ u['name'] }}</span>
+                                    <span style="font-size: 11px; color: var(--text-muted);">{{ u['email'] }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span style="font-size: 13px; color: var(--text-secondary);">
+                                {{ u['age'] }} yrs · {{ u['gender'] }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 2px;">
+                                <span style="font-size: 13px;">{{ u['country'] or 'Not set' }}</span>
+                                <span style="font-size: 11px; color: var(--text-muted);">{{ u['phone'] or 'No Phone' }}</span>
+                            </div>
+                        </td>
+                        <td style="text-align: center;">
+                            <span class="pill-label" style="display: inline-block; background: rgba(99, 102, 241, 0.08); color: var(--color-primary); border-color: rgba(99, 102, 241, 0.2); font-weight: bold;">
+                                {{ u['prediction_count'] }}
+                            </span>
+                        </td>
+                        <td style="color: var(--text-secondary); font-size: 13px;">
+                            {{ u['created_at'].split(' ')[0] if u['created_at'] else 'N/A' }}
+                        </td>
+                        <td style="text-align: right;">
+                            <div style="display: inline-flex; gap: 10px; align-items: center;">
+                                <a href="{{ url_for('admin_user_detail', user_id=u['id']) }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">
+                                    Inspect Log
+                                </a>
+                                
+                                <form action="{{ url_for('admin_delete_user', user_id=u['id']) }}" method="POST" onsubmit="return confirm('Are you absolutely sure you want to delete user {{ u['name'] }}? This will permanently wipe all their prediction history.')">
+                                    <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 40px;">
+                            No registered users found on the system database.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

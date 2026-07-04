@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics - BrickVision{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-title">
+        <h1>Your Valuation Analytics</h1>
+        <p>Detailed analysis of your property price estimations, regional distribution, and trends.</p>
+    </div>
+</div>
+
+{% if last_prediction %}
+<!-- Newly Generated AI Valuation Report Card -->
+<div class="glass-panel" id="latest-valuation-card" style="margin-bottom: 30px; border-left: 5px solid var(--color-success); position: relative; overflow: hidden; background: white;">
+    <!-- Decorative background elements -->
+    <div style="position: absolute; right: -20px; bottom: -20px; font-size: 140px; opacity: 0.03; font-weight: 800; pointer-events: none; user-select: none;">
+        AI
+    </div>
+    
+    <div style="padding: 30px; display: flex; flex-direction: column; gap: 20px;">
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 42px; height: 42px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; color: var(--color-success);">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="pill-label" style="background: rgba(16,185,129,0.08); color: var(--color-success); border-color: transparent; font-size: 10px; margin: 0; padding: 2px 8px;">Calculated Just Now</span>
+                    <h3 style="font-size: 18px; font-family: var(--font-outfit); font-weight: 700; margin-top: 4px; color: var(--text-primary);">AI Valuation Estimation Completed</h3>
+                </div>
+            </div>
+            
+            <button onclick="document.getElementById('latest-valuation-card').style.display='none'" style="background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 5px; border-radius: 50%; transition: var(--transition-smooth); display: flex; align-items: center; justify-content: center;">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Grid Content -->
+        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 30px; align-items: center; border-top: 1px solid var(--border-light); padding-top: 20px;">
+            <!-- Pricing Area -->
+            <div style="border-right: 1px solid var(--border-light); padding-right: 25px;">
+                <span style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Estimated Market Value</span>
+                <div style="font-size: 36px; font-family: var(--font-outfit); font-weight: 800; color: var(--color-primary); margin: 5px 0 10px 0; line-height: 1;">
+                    ₹{{ last_prediction['price'] | indian_currency }}
+                </div>
+                <div style="font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 4px;">
+                    <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-success); display: inline-block;"></span>
+                    Confidence Limit (±8%): 
+                </div>
+                <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 2px;">
+                    ₹{{ last_prediction['price_low'] | indian_currency }} - ₹{{ last_prediction['price_high'] | indian_currency }}
+                </div>
+            </div>
+            
+            <!-- Details Area -->
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                <div>
+                    <span style="font-size: 11px; color: var(--text-muted); display: block;">Geographic Zone</span>
+                    <strong style="font-size: 14px; color: var(--text-primary); font-family: var(--font-outfit);">{{ last_prediction['location'] }}</strong>
+                </div>
+                <div>
+                    <span style="font-size: 11px; color: var(--text-muted); display: block;">Living Area</span>
+                    <strong style="font-size: 14px; color: var(--text-primary); font-family: var(--font-outfit);">{{ last_prediction['sqft_living'] }} Sq Ft</strong>
+                </div>
+                <div>
+                    <span style="font-size: 11px; color: var(--text-muted); display: block;">Bedrooms / Grade</span>
+                    <strong style="font-size: 14px; color: var(--text-primary); font-family: var(--font-outfit);">{{ last_prediction['bedrooms'] }} BHK · Grade {{ last_prediction['grade'] }}/12</strong>
+                </div>
+                <div>
+                    <span style="font-size: 11px; color: var(--text-muted); display: block;">Unit Valuation</span>
+                    <strong style="font-size: 14px; color: var(--color-accent); font-family: var(--font-outfit);">₹{{ "{:,.2f}".format(last_prediction['price_per_sqft']) }} / Sq Ft</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Stats Card Grid -->
+<div class="stats-grid">
+    <div class="glass-panel stat-card" style="border-left: 3px solid var(--color-primary);">
+        <div class="stat-info">
+            <h3>Calculations Run</h3>
+            <p>{{ stats['total_predictions'] or 0 }}</p>
+        </div>
+        <div class="stat-icon primary">
+            <svg stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+        </div>
+    </div>
+    <div class="glass-panel stat-card" style="border-left: 3px solid var(--color-secondary);">
+        <div class="stat-info">
+            <h3>Average Valuation</h3>
+            <p>₹{{ (stats['avg_price'] or 0) | indian_currency }}</p>
+        </div>
+        <div class="stat-icon secondary">
+            <svg stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>
+    </div>
+    <div class="glass-panel stat-card" style="border-left: 3px solid var(--color-accent);">
+        <div class="stat-info">
+            <h3>Max Valued Price</h3>
+            <p>₹{{ (stats['max_price'] or 0) | indian_currency }}</p>
+        </div>
+        <div class="stat-icon accent">
+            <svg stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+            </svg>
+        </div>
+    </div>
+</div>
+
+<!-- Two Column Charts Layout -->
+<div class="charts-grid">
+    <!-- Bar Graph: Valuations Comparison -->
+    <div class="glass-panel chart-card">
+        <div class="chart-header">
+            <h2>Property Valuations comparison</h2>
+            <p style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Valuation outcomes per run</p>
+        </div>
+        <div class="chart-container">
+            <canvas id="user-bar-chart"></canvas>
+        </div>
+    </div>
+
+    <!-- Pie Chart: Regional Shares -->
+    <div class="glass-panel chart-card">
+        <div class="chart-header">
+            <h2>Location Distribution</h2>
+            <p style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Share of estimations by zone</p>
+        </div>
+        <div class="chart-container">
+            <canvas id="user-pie-chart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Full Width Line Chart Layout -->
+<div class="glass-panel chart-card" style="margin-bottom: 35px; padding: 24px;">
+    <div class="chart-header">
+        <h2>Valuation Trends Over Time</h2>
+        <p style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Chronological price fluctuation analysis</p>
+    </div>
+    <div class="chart-container" style="height: 350px;">
+        <canvas id="user-trend-line-chart"></canvas>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const predictions = {{ predictions_data | tojson }};
+        const pieLabels = {{ pie_labels | tojson }};
+        const pieValues = {{ pie_values | tojson }};
+        
+        if (predictions.length === 0) {
+            // Show placeholders if empty
+            const canvases = ['user-bar-chart', 'user-pie-chart', 'user-trend-line-chart'];
+            canvases.forEach(id => {
+                const ctx = document.getElementById(id).getContext('2d');
+                ctx.font = "14px Inter";
+                ctx.fillStyle = "#64748b";
+                ctx.textAlign = "center";
+                ctx.fillText("No valuation history to chart. Run estimations to begin.", ctx.canvas.width/2, ctx.canvas.height/2);
+            });
+            return;
+        }
+
+        // Prepare chronological datasets
+        const barLabels = predictions.map((p, idx) => 'Valuation #' + (idx + 1));
+        const barPrices = predictions.map(p => p.price);
+        
+        const lineLabels = predictions.map(p => p.date);
+        const linePrices = predictions.map(p => p.price);
+
+        // 1. Valuation Bar Graph
+        const ctxBar = document.getElementById('user-bar-chart').getContext('2d');
+        const gradBar = ctxBar.createLinearGradient(0, 0, 0, 300);
+        gradBar.addColorStop(0, '#2563eb');
+        gradBar.addColorStop(1, 'rgba(37, 99, 235, 0.05)');
+
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: barLabels,
+                datasets: [{
+                    label: 'Estimated Price',
+                    data: barPrices,
+                    backgroundColor: gradBar,
+                    borderColor: '#2563eb',
+                    borderWidth: 1.5,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(0, 0, 0, 0.04)' },
+                        ticks: {
+                            color: '#64748b',
+                            callback: function(val) {
+                                if (val >= 10000000) return '₹' + (val/10000000).toFixed(1) + ' Cr';
+                                return '₹' + (val/100000).toFixed(0) + ' Lakh';
+                            }
+                        }
+                    },
+                    x: { grid: { display: false }, ticks: { color: '#64748b' } }
+                }
+            }
+        });
+
+        // 2. Location Distribution Pie Chart
+        const ctxPie = document.getElementById('user-pie-chart').getContext('2d');
+        new Chart(ctxPie, {
+            type: 'pie',
+            data: {
+                labels: pieLabels,
+                datasets: [{
+                    data: pieValues,
+                    backgroundColor: [
+                        '#2563eb', // Royal Blue
+                        '#7c3aed', // Purple
+                        '#0284c7', // Sky Blue
+                        '#10b981', // Emerald
+                        '#f59e0b', // Amber
+                        '#ef4444'  // Red
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'right',
+                        labels: {
+                            boxWidth: 12,
+                            font: { family: 'Inter', size: 11 },
+                            color: '#475569'
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Chronological Trend Line Chart
+        const ctxLine = document.getElementById('user-trend-line-chart').getContext('2d');
+        const gradLine = ctxLine.createLinearGradient(0, 0, 0, 350);
+        gradLine.addColorStop(0, 'rgba(124, 58, 237, 0.25)');
+        gradLine.addColorStop(1, 'rgba(124, 58, 237, 0.01)');
+
+        new Chart(ctxLine, {
+            type: 'line',
+            data: {
+                labels: lineLabels,
+                datasets: [{
+                    label: 'Valuation Trend',
+                    data: linePrices,
+                    fill: true,
+                    backgroundColor: gradLine,
+                    borderColor: '#7c3aed',
+                    borderWidth: 2.5,
+                    tension: 0.3,
+                    pointBackgroundColor: '#7c3aed',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(0, 0, 0, 0.04)' },
+                        ticks: {
+                            color: '#64748b',
+                            callback: function(val) {
+                                if (val >= 10000000) return '₹' + (val/10000000).toFixed(1) + ' Cr';
+                                return '₹' + (val/100000).toFixed(0) + ' Lakh';
+                            }
+                        }
+                    },
+                    x: { grid: { color: 'rgba(0, 0, 0, 0.02)' }, ticks: { color: '#64748b' } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

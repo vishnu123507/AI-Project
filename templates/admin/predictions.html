@@ -1,0 +1,226 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Calculations History - BrickVision{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-title">
+        <h1>Global Calculations History</h1>
+        <p>A full audit log of all property valuations executed on the platform by all registered users.</p>
+    </div>
+</div>
+
+<div class="glass-panel" style="padding: 30px; margin-bottom: 35px;">
+    {% if predictions %}
+        <!-- Search & Pagination Panel -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid var(--border-glass); padding-bottom: 15px;">
+            <div style="display: flex; gap: 12px; flex: 1; flex-wrap: wrap; align-items: center;">
+                <div style="display: flex; gap: 8px; max-width: 400px; flex: 1;">
+                    <input type="text" id="search-input" class="form-control" placeholder="Search username, location, date..." style="background: rgba(255,255,255,0.05); color: var(--text-primary); border-color: var(--border-glass); margin-bottom: 0;">
+                    <button type="button" id="search-btn" class="btn btn-primary" onclick="filterAndSortTable()" style="padding: 10px 20px; font-size: 13px;">Search</button>
+                </div>
+                
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <label for="sort-select" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 0; white-space: nowrap;">Sort by Date:</label>
+                    <select id="sort-select" class="form-control" onchange="filterAndSortTable()" style="background: rgba(255,255,255,0.05); color: var(--text-primary); border-color: var(--border-glass); padding: 8px 12px; height: auto; font-size: 13px; width: 140px; margin-bottom: 0;">
+                        <option value="newest" selected>Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span id="page-indicator" style="font-size: 13px; color: var(--text-secondary);">Page 1 of 1</span>
+                <div style="display: flex; gap: 5px;">
+                    <button id="prev-page-btn" class="btn btn-secondary" onclick="prevPage()" style="padding: 8px 14px; font-size: 12px; height: auto;">Prev</button>
+                    <button id="next-page-btn" class="btn btn-secondary" onclick="nextPage()" style="padding: 8px 14px; font-size: 12px; height: auto;">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Valuation Date</th>
+                        <th>User Profile</th>
+                        <th>Space details</th>
+                        <th>Location</th>
+                        <th>Amenities</th>
+                        <th>Quality / Age</th>
+                        <th style="text-align: right;">Valued Outcome</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in predictions %}
+                        <tr>
+                            <td style="color: var(--text-secondary); white-space: nowrap; font-size: 13px;">
+                                {{ p['created_at'] }}
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-direction: column;">
+                                    <span style="font-weight: 500;">{{ p['user_name'] }}</span>
+                                    <span style="font-size: 11px; color: var(--text-muted);">{{ p['user_email'] }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-direction: column; gap: 2px;">
+                                    <span><strong>{{ p['sqft_living'] }}</strong> sqft {{ p['property_type'] or 'House' }} ({{ p['sqft_lot'] }} lot)</span>
+                                    <span style="font-size: 11px; color: var(--text-muted);">
+                                        {{ p['bedrooms'] }}b · {{ p['bathrooms'] }}ba · {{ p['floors'] }}fl
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-direction: column; gap: 4px;">
+                                    <span class="pill-label" style="background: rgba(255, 255, 255, 0.05); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; width: fit-content; display: inline-block;">
+                                        {{ p['city'] or 'Chennai' }}
+                                    </span>
+                                    <span style="font-size: 11px; color: var(--text-muted);">{{ p['location'] }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 8px; font-size: 11px;">
+                                    {% if p['waterfront'] == 1 %}
+                                        <span style="color: var(--color-accent);">Waterfront</span>
+                                    {% endif %}
+                                    {% if p['pool'] == 1 %}
+                                        <span style="color: var(--color-primary);">Pool</span>
+                                    {% endif %}
+                                    {% if p['garage'] > 0 %}
+                                        <span>🚗 Garage ({{ p['garage'] }})</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-direction: column; gap: 2px; font-size: 12px;">
+                                    <span>Grade: {{ p['grade'] }} · Cond: {{ p['condition'] }}</span>
+                                    <span style="color: var(--text-muted); font-size: 11px;">Built: {{ p['year_built'] }}</span>
+                                </div>
+                            </td>
+                            <td style="text-align: right; color: var(--color-accent); font-weight: bold; font-family: var(--font-outfit); font-size: 15px;">
+                                ₹{{ p['predicted_price'] | indian_currency }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+            No valuations have been calculated on this system yet.
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    let currentPage = 1;
+    const rowsPerPage = 10;
+    let filteredRows = [];
+    let allRows = [];
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const tableBody = document.querySelector(".custom-table tbody");
+        if (!tableBody) return;
+
+        allRows = Array.from(tableBody.querySelectorAll("tr"));
+        filteredRows = [...allRows];
+
+        // Search trigger on Enter
+        const searchInput = document.getElementById("search-input");
+        if (searchInput) {
+            searchInput.addEventListener("keypress", function (e) {
+                if (e.key === "Enter") {
+                    filterAndSortTable();
+                }
+            });
+        }
+
+        // Initialize display
+        filterAndSortTable();
+    });
+
+    function filterAndSortTable() {
+        const query = document.getElementById("search-input").value.toLowerCase().trim();
+        const sortOrder = document.getElementById("sort-select").value;
+        const tableBody = document.querySelector(".custom-table tbody");
+        if (!tableBody) return;
+        const rowsToFilter = Array.from(allRows);
+
+        // 1. Filter rows
+        if (query === "") {
+            filteredRows = [...rowsToFilter];
+        } else {
+            filteredRows = rowsToFilter.filter(row => {
+                const text = row.textContent.toLowerCase();
+                return text.includes(query);
+            });
+        }
+
+        // 2. Sort rows by Date (first column td text)
+        filteredRows.sort((a, b) => {
+            const dateA = a.querySelector("td").textContent.trim();
+            const dateB = b.querySelector("td").textContent.trim();
+            if (sortOrder === "newest") {
+                return dateB.localeCompare(dateA);
+            } else {
+                return dateA.localeCompare(dateB);
+            }
+        });
+
+        // 3. Re-append in the sorted order in the DOM
+        filteredRows.forEach(row => tableBody.appendChild(row));
+
+        currentPage = 1;
+        displayPage(1);
+    }
+
+    function displayPage(page) {
+        const totalRows = filteredRows.length;
+        const totalPages = Math.ceil(totalRows / rowsPerPage) || 1;
+
+        if (page < 1) page = 1;
+        if (page > totalPages) page = totalPages;
+        currentPage = page;
+
+        // Hide all rows in the table first
+        allRows.forEach(row => row.style.display = "none");
+
+        // Show rows for current page
+        const start = (currentPage - 1) * rowsPerPage;
+        const end = Math.min(start + rowsPerPage, totalRows);
+
+        for (let i = start; i < end; i++) {
+            filteredRows[i].style.display = "";
+        }
+
+        // Update page indicator
+        document.getElementById("page-indicator").textContent = `Page ${currentPage} of ${totalPages}`;
+
+        // Disable/enable buttons
+        const prevBtn = document.getElementById("prev-page-btn");
+        const nextBtn = document.getElementById("next-page-btn");
+        
+        prevBtn.disabled = (currentPage === 1);
+        nextBtn.disabled = (currentPage === totalPages);
+        
+        prevBtn.style.opacity = (currentPage === 1) ? "0.5" : "1";
+        prevBtn.style.cursor = (currentPage === 1) ? "not-allowed" : "pointer";
+        nextBtn.style.opacity = (currentPage === totalPages) ? "0.5" : "1";
+        nextBtn.style.cursor = (currentPage === totalPages) ? "not-allowed" : "pointer";
+    }
+
+    function prevPage() {
+        if (currentPage > 1) {
+            displayPage(currentPage - 1);
+        }
+    }
+
+    function nextPage() {
+        const totalPages = Math.ceil(filteredRows.length / rowsPerPage) || 1;
+        if (currentPage < totalPages) {
+            displayPage(currentPage + 1);
+        }
+    }
+</script>
+{% endblock %}

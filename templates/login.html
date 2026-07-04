@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if is_admin_page %}Admin Access - BrickVision{% else %}Sign In - BrickVision{% endif %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+        }
+        .split-container {
+            display: flex;
+            width: 100vw;
+            min-height: 100vh;
+            background: #ffffff;
+        }
+        /* Left Brand Pane */
+        .left-pane {
+            flex: 1.1;
+            background: linear-gradient(135deg, #091026 0%, #112152 50%, #1b357d 100%);
+            color: #ffffff;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+        .left-pane::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.15) 0%, transparent 60%),
+                        radial-gradient(circle at 90% 80%, rgba(147, 51, 234, 0.12) 0%, transparent 60%);
+            z-index: 1;
+        }
+        .left-pane > * {
+            position: relative;
+            z-index: 2;
+        }
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: white;
+        }
+        .brand-logo-lux {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fbbf24; /* Golden architectural color */
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        .brand-name-lux {
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-statement {
+            margin: 40px 0;
+        }
+        .hero-statement h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 44px;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+        .hero-statement h1 span {
+            color: #60a5fa; /* Royal Soft Blue */
+            background: linear-gradient(to right, #60a5fa, #93c5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-statement p {
+            font-size: 15px;
+            color: #cbd5e1;
+            line-height: 1.6;
+            max-width: 460px;
+        }
+        .highlights-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .highlight-item {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            transition: all 0.25s ease;
+        }
+        .highlight-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+        .highlight-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #60a5fa;
+            flex-shrink: 0;
+        }
+        .highlight-details h4 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+        .highlight-details p {
+            font-size: 13px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+        .lux-footer {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* Right Form Pane */
+        .right-pane {
+            flex: 1;
+            background: #ffffff;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+            position: relative;
+        }
+        .form-container {
+            width: 100%;
+            max-width: 400px;
+        }
+        .auth-header-lux {
+            margin-bottom: 30px;
+        }
+        .auth-header-lux h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 32px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+        .auth-header-lux p {
+            font-size: 14px;
+            color: #64748b;
+        }
+        
+        /* Premium Input Elements styling */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 8px;
+        }
+        .input-icon-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon-wrapper svg {
+            position: absolute;
+            left: 14px;
+            color: #94a3b8;
+            pointer-events: none;
+        }
+        .input-icon-wrapper .form-control {
+            width: 100%;
+            padding: 14px 16px 14px 44px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            color: #0f172a;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+        .input-icon-wrapper .form-control:focus {
+            outline: none;
+            border-color: #2563eb;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+        .password-toggle-eye {
+            position: absolute;
+            right: 14px;
+            left: auto !important;
+            cursor: pointer;
+            pointer-events: auto !important;
+            color: #64748b !important;
+        }
+        .password-toggle-eye:hover {
+            color: #0f172a !important;
+        }
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 15px;
+            margin-bottom: 25px;
+            font-size: 13px;
+            color: #475569;
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox-container input {
+            cursor: pointer;
+        }
+        
+        .btn-lux-primary {
+            width: 100%;
+            background: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+            transition: all 0.2s ease;
+        }
+        .btn-lux-primary:hover {
+            background: #1d4ed8;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+            transform: translateY(-1px);
+        }
+        
+        .divider-lux {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 25px 0;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+        .divider-lux::before, .divider-lux::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .divider-lux:not(:empty)::before {
+            margin-right: 1em;
+        }
+        .divider-lux:not(:empty)::after {
+            margin-left: 1em;
+        }
+        
+        .btn-lux-secondary {
+            width: 100%;
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            padding: 13px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .btn-lux-secondary:hover {
+            background: #f8fafc;
+            border-color: #9ca3af;
+        }
+        .back-home-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 500;
+            margin-top: 30px;
+            transition: all 0.2s ease;
+            width: 100%;
+            justify-content: center;
+        }
+        .back-home-link:hover {
+            color: #0f172a;
+        }
+        
+        /* Toggling logic */
+        .register-container {
+            display: none;
+        }
+        .active-form-register .register-container {
+            display: block;
+        }
+        .active-form-register .login-container {
+            display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 950px) {
+            .split-container {
+                flex-direction: column;
+            }
+            .left-pane {
+                padding: 40px 30px;
+                min-height: auto;
+                flex: none;
+            }
+            .right-pane {
+                padding: 40px 30px;
+                flex: 1;
+            }
+            .hero-statement h1 {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="split-container id-split-wrapper" id="auth-split-wrapper" style="width: 100%;">
+        
+        <!-- Left Luxury Brand Pane -->
+        <div class="left-pane">
+            <a href="/" class="brand-section">
+                <div class="brand-logo-lux">
+                    <!-- Premium Isometric Brick Logo -->
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z" fill="rgba(251, 191, 36, 0.2)" stroke="#fbbf24"/>
+                        <path d="M2 7v10l10 5V12L2 7z" fill="rgba(217, 119, 6, 0.2)" stroke="#d97706"/>
+                        <path d="M22 7v10l-10 5V12l10-5z" fill="rgba(245, 158, 11, 0.2)" stroke="#f59e0b"/>
+                    </svg>
+                </div>
+                <span class="brand-name-lux">BrickVision</span>
+            </a>
+            
+            <div class="hero-statement">
+                {% if is_admin_page %}
+                    <h1>Platform<br><span>Administration</span></h1>
+                    <p>Access BrickVision's administrative systems to manage user profiles, retrieve prediction logs, and check platform databases.</p>
+                {% else %}
+                    <h1>Find Your Perfect<br><span>Property Value</span></h1>
+                    <p>Sign in to access AI-powered property price predictions, detailed market analytics, and your personal valuation history.</p>
+                {% endif %}
+                
+                <div class="highlights-list">
+                    {% if is_admin_page %}
+                        <div class="highlight-item">
+                            <div class="highlight-icon">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+                            </div>
+                            <div class="highlight-details">
+                                <h4>Platform Telemetry</h4>
+                                <p>Monitor active database files, file size in real-time, and calculate system analytics.</p>
+                            </div>
+                        </div>
+                        <div class="highlight-item">
+                            <div class="highlight-icon">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            </div>
+                            <div class="highlight-details">
+                                <h4>User Directories</h4>
+                                <p>Manage active subscriber records, check profiles, and moderate platform calculations.</p>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="highlight-item">
+                            <div class="highlight-icon">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1 0-3.12 3 3 0 0 1 0-4.88 2.5 2.5 0 0 1 0-3.12A2.5 2.5 0 0 1 9.5 2zM14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 0-3.12 3 3 0 0 0 0-4.88 2.5 2.5 0 0 0 0-3.12A2.5 2.5 0 0 0 14.5 2z"/></svg>
+                            </div>
+                            <div class="highlight-details">
+                                <h4>ML-Powered Predictions</h4>
+                                <p>Random Forest model trained on thousands of properties for accurate pricing metrics.</p>
+                            </div>
+                        </div>
+                        <div class="highlight-item">
+                            <div class="highlight-icon">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            </div>
+                            <div class="highlight-details">
+                                <h4>Market Analytics</h4>
+                                <p>Real-time valuation trends, distributions, and price indices mapped instantly.</p>
+                            </div>
+                        </div>
+                        <div class="highlight-item">
+                            <div class="highlight-icon">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </div>
+                            <div class="highlight-details">
+                                <h4>Secure & Private</h4>
+                                <p>Your estimation calculations and history log are kept fully private and encrypted.</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="lux-footer">
+                &copy; 2026 BrickVision. All rights reserved.
+            </div>
+        </div>
+        
+        <!-- Right Form Pane -->
+        <div class="right-pane">
+            <div class="form-container">
+                
+                <!-- Toast alert container -->
+                <div class="alert-container">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category if category != 'error' else 'danger' }}" style="padding: 12px 16px; font-size: 13px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                </div>
+
+                {% if is_admin_page %}
+                    <!-- Admin Login container -->
+                    <div class="login-container">
+                        <div class="auth-header-lux">
+                            <h2>Welcome back 🛡️</h2>
+                            <p>Sign in to your BrickVision Admin account</p>
+                        </div>
+                        
+                        <form action="{{ url_for('admin_login') }}" method="POST">
+                            <div class="form-group">
+                                <label for="admin_email">Admin Email Address</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    <input type="email" id="admin_email" name="email" class="form-control" placeholder="Enter your email address" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group" style="margin-bottom: 10px;">
+                                <label for="admin_password">Password</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <input type="password" id="admin_password" name="password" class="form-control" placeholder="••••••••" required>
+                                    <svg class="password-toggle-eye" id="admin-pass-eye" onclick="togglePassword('admin_password', 'admin-pass-eye')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </div>
+                            </div>
+                            <div style="text-align: right; margin-top: -5px; margin-bottom: 15px;">
+                                <a href="javascript:void(0)" onclick="openForgotModal('admin')" style="color: #94a3b8; font-size: 13px; text-decoration: none; font-weight: 500;" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#94a3b8'">Forgot Password?</a>
+                            </div>
+                            
+                            <button type="submit" class="btn-lux-primary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13.8 12H3"/></svg>
+                                Authenticate Admin
+                            </button>
+                        </form>
+                        
+                        <div class="divider-lux">Alternative Access</div>
+                        <button class="btn-lux-secondary" onclick="window.location.href='{{ url_for('login') }}'">
+                            Access User Portal
+                        </button>
+                    </div>
+                {% else %}
+                    <!-- User Login Box -->
+                    <div class="login-container">
+                        <div class="auth-header-lux">
+                            <h2>Welcome back 👋</h2>
+                            <p>Sign in to your BrickVision account</p>
+                        </div>
+                        
+                        <form action="{{ url_for('login') }}" method="POST">
+                            <input type="hidden" name="action" value="login">
+                            
+                            <div class="form-group">
+                                <label for="login_email">Email Address</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    <input type="email" id="login_email" name="email" class="form-control" placeholder="Enter your email address" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group" style="margin-bottom: 10px;">
+                                <label for="login_password">Password</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <input type="password" id="login_password" name="password" class="form-control" placeholder="••••••••" required>
+                                    <svg class="password-toggle-eye" id="user-pass-eye" onclick="togglePassword('login_password', 'user-pass-eye')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </div>
+                            </div>
+                            <div style="text-align: right; margin-top: -5px; margin-bottom: 15px;">
+                                <a href="javascript:void(0)" onclick="openForgotModal('user')" style="color: #94a3b8; font-size: 13px; text-decoration: none; font-weight: 500;" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#94a3b8'">Forgot Password?</a>
+                            </div>
+                            
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="remember_me">
+                                <label for="remember_me">Remember me for 30 days</label>
+                            </div>
+                            
+                            <button type="submit" class="btn-lux-primary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13.8 12H3"/></svg>
+                                Sign In
+                            </button>
+                        </form>
+                        
+                        <div class="divider-lux">New to BrickVision?</div>
+                        
+                        <button class="btn-lux-secondary" onclick="toggleAuthForm('signup')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                            Create a Free Account
+                        </button>
+                        
+                        <div style="text-align: center; margin-top: 15px;">
+                            <a href="{{ url_for('admin_login') }}" style="color: #94a3b8; font-size: 13px; text-decoration: none; font-weight: 500;" onmouseover="this.style.color='#0f172a'" onmouseout="this.style.color='#94a3b8'">Admin Portal Access</a>
+                        </div>
+                    </div>
+                    
+                    <!-- User Registration Box -->
+                    <div class="register-container">
+                        <div class="auth-header-lux">
+                            <h2>Create an account ✨</h2>
+                            <p>Register your valuation details to start</p>
+                        </div>
+                        
+                        <form action="{{ url_for('login') }}" method="POST" onsubmit="return validateRegisterForm()">
+                            <input type="hidden" name="action" value="register">
+                            
+                            <div class="form-group">
+                                <label for="reg_name">Full Name</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    <input type="text" id="reg_name" name="name" class="form-control" placeholder="Jane Doe" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="reg_email">Email Address</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    <input type="email" id="reg_email" name="email" class="form-control" placeholder="name@domain.com" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="reg_phone_num">Phone Number</label>
+                                <div style="display: flex; gap: 8px;">
+                                    <div class="input-icon-wrapper" style="width: 100px; flex-shrink: 0;">
+                                        <input type="text" id="reg_phone_code" name="phone_code" class="form-control" value="+91" style="padding-left: 16px; text-align: center;" placeholder="+91">
+                                    </div>
+                                    <div class="input-icon-wrapper" style="flex: 1;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                        <input type="tel" id="reg_phone_num" name="phone_num" class="form-control" placeholder="XXXXX XXXXX">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div class="form-group">
+                                    <label for="reg_age">Age</label>
+                                    <div class="input-icon-wrapper">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        <input type="number" id="reg_age" name="age" class="form-control" min="16" max="120" value="25" required>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg_country">Country</label>
+                                    <div class="input-icon-wrapper">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/></svg>
+                                        <input type="text" id="reg_country" name="country" class="form-control" placeholder="India" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Gender</label>
+                                <div class="gender-selector">
+                                    <label style="margin: 0;">
+                                        <input type="radio" name="gender" value="Male" style="display: none;" checked>
+                                        <div class="gender-btn">Male</div>
+                                    </label>
+                                    <label style="margin: 0;">
+                                        <input type="radio" name="gender" value="Female" style="display: none;">
+                                        <div class="gender-btn">Female</div>
+                                    </label>
+                                    <label style="margin: 0;">
+                                        <input type="radio" name="gender" value="Other" style="display: none;">
+                                        <div class="gender-btn">Other</div>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="reg_password">Password</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <input type="password" id="reg_password" name="password" class="form-control" placeholder="••••••••" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="reg_confirm_password">Confirm Password</label>
+                                <div class="input-icon-wrapper">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <input type="password" id="reg_confirm_password" name="confirm_password" class="form-control" placeholder="••••••••" required>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn-lux-primary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/></svg>
+                                Register Profile
+                            </button>
+                        </form>
+                        
+                        <div class="divider-lux">Already registered?</div>
+                        
+                        <button class="btn-lux-secondary" onclick="toggleAuthForm('login')">
+                            Sign In Instead
+                        </button>
+                    </div>
+                {% endif %}
+
+                <!-- Back to Home Button Link -->
+                <a href="/" class="back-home-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Back to Home
+                </a>
+
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // Check initial tab on loading
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('tab') === 'signup') {
+                toggleAuthForm('signup');
+            }
+        });
+
+        function toggleAuthForm(mode) {
+            const wrapper = document.getElementById('auth-split-wrapper');
+            if (mode === 'signup') {
+                wrapper.classList.add('active-form-register');
+            } else {
+                wrapper.classList.remove('active-form-register');
+            }
+        }
+
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+            } else {
+                input.type = 'password';
+                icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            }
+        }
+
+        function validateRegisterForm() {
+            const pass = document.getElementById('reg_password').value;
+            const confirm = document.getElementById('reg_confirm_password').value;
+            const age = parseInt(document.getElementById('reg_age').value);
+            
+            if (pass !== confirm) {
+                alert("Passwords do not match!");
+                return false;
+            }
+            if (isNaN(age) || age < 16 || age > 120) {
+                alert("Age must be between 16 and 120.");
+                return false;
+            }
+            return true;
+        }
+    </script>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgotPasswordModal" class="modal-backdrop" style="display: none;">
+        <div class="modal-content-card">
+            <div class="modal-header">
+                <h3>Reset Password</h3>
+                <button type="button" class="close-btn" onclick="closeForgotModal()">&times;</button>
+            </div>
+            
+            <div id="forgot-step-1">
+                <p class="modal-desc">Enter your email address to receive a one-time password (OTP) for reset verification.</p>
+                <div class="form-group">
+                    <label for="forgot_email">Email Address</label>
+                    <input type="email" id="forgot_email" class="form-control" placeholder="name@domain.com" style="margin-bottom: 15px;">
+                </div>
+                <div id="forgot-error-1" class="alert alert-danger" style="display: none; padding: 10px; font-size: 13px; margin-bottom: 15px;"></div>
+                <button type="button" class="btn-lux-primary" onclick="sendOTP()">Send OTP</button>
+            </div>
+
+            <div id="forgot-step-2" style="display: none;">
+                <!-- OTP notice area -->
+                <div class="otp-alert-box">
+                    <p style="font-weight: 600; margin-bottom: 4px; color: var(--color-primary);">✉️ OTP Generated & Sent!</p>
+                    <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">The OTP has been logged to the F12 Console for debug/verification.</p>
+                </div>
+
+                <div class="form-group" style="margin-top: 15px;">
+                    <label for="forgot_otp">Enter 6-Digit OTP</label>
+                    <input type="text" id="forgot_otp" class="form-control" placeholder="123456" maxlength="6" style="margin-bottom: 15px; font-family: monospace; letter-spacing: 2px; text-align: center;">
+                </div>
+
+                <div class="form-group">
+                    <label for="forgot_new_pass">New Password</label>
+                    <input type="password" id="forgot_new_pass" class="form-control" placeholder="••••••••" style="margin-bottom: 15px;">
+                </div>
+
+                <div class="form-group">
+                    <label for="forgot_confirm_pass">Confirm New Password</label>
+                    <input type="password" id="forgot_confirm_pass" class="form-control" placeholder="••••••••" style="margin-bottom: 15px;">
+                </div>
+
+                <div id="forgot-error-2" class="alert alert-danger" style="display: none; padding: 10px; font-size: 13px; margin-bottom: 15px;"></div>
+                <button type="button" class="btn-lux-primary" onclick="resetPassword()">Reset Password</button>
+            </div>
+            
+            <div id="forgot-step-3" style="display: none; text-align: center; padding: 20px 0;">
+                <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(16,185,129,0.1); color: #10b981; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <h3>Success!</h3>
+                <p style="color: #64748b; font-size: 14px; margin-top: 8px; margin-bottom: 20px;">Your password has been reset successfully. You can now log in with your new password.</p>
+                <button type="button" class="btn-lux-primary" onclick="closeForgotModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content-card {
+            background: #ffffff;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 440px;
+            padding: 30px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(0,0,0,0.08);
+            animation: modalFadeIn 0.3s ease-out;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 12px;
+        }
+        .modal-header h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0;
+        }
+        .modal-header .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #94a3b8;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-header .close-btn:hover {
+            color: #0f172a;
+        }
+        .modal-desc {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .otp-alert-box {
+            background: rgba(37, 99, 235, 0.03);
+            border: 1px solid rgba(37, 99, 235, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+
+    <script>
+        let forgotType = 'user'; // 'user' or 'admin'
+
+        function openForgotModal(type) {
+            forgotType = type;
+            document.getElementById('forgotPasswordModal').style.display = 'flex';
+            document.getElementById('forgot-step-1').style.display = 'block';
+            document.getElementById('forgot-step-2').style.display = 'none';
+            document.getElementById('forgot-step-3').style.display = 'none';
+            document.getElementById('forgot_email').value = '';
+            document.getElementById('forgot_otp').value = '';
+            document.getElementById('forgot_new_pass').value = '';
+            document.getElementById('forgot_confirm_pass').value = '';
+            document.getElementById('forgot-error-1').style.display = 'none';
+            document.getElementById('forgot-error-2').style.display = 'none';
+        }
+
+        function closeForgotModal() {
+            document.getElementById('forgotPasswordModal').style.display = 'none';
+        }
+
+        function sendOTP() {
+            const email = document.getElementById('forgot_email').value.trim();
+            const errDiv = document.getElementById('forgot-error-1');
+            errDiv.style.display = 'none';
+
+            if (!email) {
+                errDiv.textContent = 'Please enter your email address.';
+                errDiv.style.display = 'block';
+                return;
+            }
+
+            fetch('/api/forgot-password/send-otp', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email: email, type: forgotType })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Show OTP in console
+                    console.log(`[OTP Verification] Reset OTP for ${email} (${forgotType}): ${data.otp}`);
+                    
+                    // Navigate to step 2
+                    document.getElementById('forgot-step-1').style.display = 'none';
+                    document.getElementById('forgot-step-2').style.display = 'block';
+                } else {
+                    errDiv.textContent = data.message || 'Failed to send OTP.';
+                    errDiv.style.display = 'block';
+                }
+            })
+            .catch(err => {
+                errDiv.textContent = 'An error occurred. Please try again.';
+                errDiv.style.display = 'block';
+                console.error(err);
+            });
+        }
+
+        function resetPassword() {
+            const otp = document.getElementById('forgot_otp').value.trim();
+            const newPass = document.getElementById('forgot_new_pass').value;
+            const confirmPass = document.getElementById('forgot_confirm_pass').value;
+            const errDiv = document.getElementById('forgot-error-2');
+            errDiv.style.display = 'none';
+
+            if (!otp || !newPass || !confirmPass) {
+                errDiv.textContent = 'All fields are required.';
+                errDiv.style.display = 'block';
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                errDiv.textContent = 'New passwords do not match.';
+                errDiv.style.display = 'block';
+                return;
+            }
+
+            fetch('/api/forgot-password/reset', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    otp: otp,
+                    new_password: newPass,
+                    type: forgotType
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('forgot-step-2').style.display = 'none';
+                    document.getElementById('forgot-step-3').style.display = 'block';
+                } else {
+                    errDiv.textContent = data.message || 'Failed to reset password.';
+                    errDiv.style.display = 'block';
+                }
+            })
+            .catch(err => {
+                errDiv.textContent = 'An error occurred. Please try again.';
+                errDiv.style.display = 'block';
+                console.error(err);
+            });
+        }
+    </script>
+</body>
+</html>

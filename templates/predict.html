@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Price Predictor - BrickVision{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-title">
+        <h1>AI Property Valuation</h1>
+        <p>Input property details to calculate real-time estimated values using our Random Forest Regression model.</p>
+    </div>
+</div>
+
+<div class="charts-grid" style="grid-template-columns: 1.2fr 1fr;">
+    <!-- Inputs Form Card -->
+    <div class="glass-panel" style="padding: 30px;">
+        <form action="{{ url_for('predict') }}" method="POST">
+            
+            <!-- SECTION 1: Location & Environment -->
+            <h3 style="font-size: 18px; margin-bottom: 20px; color: var(--color-accent); display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Location & Environment
+            </h3>
+
+            <!-- City Location selection -->
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="city">City Location</label>
+                <select id="city" name="city" class="form-control" style="height: auto; padding: 12px 16px;">
+                    {% for city_name in cities_list %}
+                        <option value="{{ city_name }}" {% if input_values.get('city', 'Chennai') == city_name %}selected{% endif %}>{{ city_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Location Pills selection -->
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label>Geographic Zone</label>
+                <div class="pill-selector">
+                    {% for loc in locations %}
+                        <label style="margin: 0;">
+                            <input type="radio" name="location" value="{{ loc }}" class="pill-option" {% if input_values.get('location', 'Suburbs') == loc %}checked{% endif %}>
+                            <span class="pill-label">{{ loc }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Property Type Pills selection -->
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label>Property Type</label>
+                <div class="pill-selector">
+                    {% for ptype in property_types %}
+                        <label style="margin: 0;">
+                            <input type="radio" name="property_type" value="{{ ptype }}" class="pill-option" {% if input_values.get('property_type', 'Independent House') == ptype %}checked{% endif %}>
+                            <span class="pill-label">{{ ptype }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Waterfront & Pool selectors -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="form-group">
+                    <label>Waterfront View</label>
+                    <div class="gender-selector">
+                        <label style="margin: 0;">
+                            <input type="radio" name="waterfront" value="0" style="display: none;" {% if input_values.get('waterfront', 0) == 0 %}checked{% endif %}>
+                            <div class="gender-btn">Standard</div>
+                        </label>
+                        <label style="margin: 0;">
+                            <input type="radio" name="waterfront" value="1" style="display: none;" {% if input_values.get('waterfront', 0) == 1 %}checked{% endif %}>
+                            <div class="gender-btn" style="border-color: var(--color-accent);">Waterfront</div>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Private Pool</label>
+                    <div class="gender-selector">
+                        <label style="margin: 0;">
+                            <input type="radio" name="pool" value="0" style="display: none;" {% if input_values.get('pool', 0) == 0 %}checked{% endif %}>
+                            <div class="gender-btn">No Pool</div>
+                        </label>
+                        <label style="margin: 0;">
+                            <input type="radio" name="pool" value="1" style="display: none;" {% if input_values.get('pool', 0) == 1 %}checked{% endif %}>
+                            <div class="gender-btn" style="border-color: var(--color-accent);">Has Pool</div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: Property Dimension & Build -->
+            <h3 style="font-size: 18px; margin-top: 30px; margin-bottom: 20px; color: var(--color-primary); display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                Property Dimension & Build
+            </h3>
+
+            <!-- Row 1: Living Area / Lot Area -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="form-group">
+                    <label for="sqft_living">Living Space (Sq Ft)</label>
+                    <div class="slider-container">
+                        <input type="range" id="sqft_living" name="sqft_living" min="500" max="25000" step="50" value="{{ input_values.get('sqft_living', 2000) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="sqft_living_val">{{ input_values.get('sqft_living', 2000) }}</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="sqft_lot">Lot Size (Sq Ft)</label>
+                    <div class="slider-container">
+                        <input type="range" id="sqft_lot" name="sqft_lot" min="1000" max="100000" step="100" value="{{ input_values.get('sqft_lot', 5000) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="sqft_lot_val">{{ input_values.get('sqft_lot', 5000) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Bedrooms / Bathrooms / Floors -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="form-group">
+                    <label for="bedrooms">Bedrooms</label>
+                    <div class="slider-container">
+                        <input type="range" id="bedrooms" name="bedrooms" min="1" max="15" value="{{ input_values.get('bedrooms', 3) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="bedrooms_val">{{ input_values.get('bedrooms', 3) }}</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="bathrooms">Bathrooms</label>
+                    <div class="slider-container">
+                        <input type="range" id="bathrooms" name="bathrooms" min="1" max="10" value="{{ input_values.get('bathrooms', 2) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="bathrooms_val">{{ input_values.get('bathrooms', 2) }}</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="floors">Floors</label>
+                    <div class="slider-container">
+                        <input type="range" id="floors" name="floors" min="1" max="50" value="{{ input_values.get('floors', 1) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="floors_val">{{ input_values.get('floors', 1) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: Remaining build features & specifications -->
+            <h3 style="font-size: 18px; margin-top: 30px; margin-bottom: 20px; color: var(--color-secondary); display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+                Build Specifications & Rating
+            </h3>
+
+            <!-- Row 1: Year constructed / Garage -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="form-group">
+                    <label for="year_built">Year Constructed</label>
+                    <div class="slider-container">
+                        <input type="range" id="year_built" name="year_built" min="1900" max="2024" value="{{ input_values.get('year_built', 2000) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="year_built_val" style="min-width: 50px;">{{ input_values.get('year_built', 2000) }}</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="garage">Garage Capacity (Cars)</label>
+                    <div class="slider-container">
+                        <input type="range" id="garage" name="garage" min="0" max="10" value="{{ input_values.get('garage', 1) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="garage_val">{{ input_values.get('garage', 1) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Condition / Grade -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+                <div class="form-group">
+                    <label for="condition">Overall Condition (1-5)</label>
+                    <div class="slider-container">
+                        <input type="range" id="condition" name="condition" min="1" max="5" value="{{ input_values.get('condition', 3) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="condition_val">{{ input_values.get('condition', 3) }}</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="grade">Quality Grade (3-12)</label>
+                    <div class="slider-container">
+                        <input type="range" id="grade" name="grade" min="3" max="12" value="{{ input_values.get('grade', 7) }}" oninput="updateSliderValue(this)">
+                        <span class="slider-value" id="grade_val">{{ input_values.get('grade', 7) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" style="margin-right: 5px;"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Run AI Valuation Estimation
+            </button>
+        </form>
+    </div>
+
+    <!-- Output Column -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        
+        <!-- 1. Valuation Report (First on the right) -->
+        <div class="glass-panel prediction-results-card" style="padding: 30px; text-align: center; background: white;">
+            {% if last_prediction %}
+                <h3 style="font-size: 16px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">
+                    Valuation Report
+                </h3>
+                
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 5px;">Most Recent Calculation</p>
+                
+                <p class="prediction-price" style="font-size: 38px; color: var(--color-primary); font-family: var(--font-outfit); font-weight: 800; margin: 10px 0;">
+                    ₹{{ last_prediction['price'] | indian_currency }}
+                </p>
+                
+                <p style="color: var(--color-success); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 15px;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--color-success); display: inline-block;"></span>
+                    Calculated via RandomForest Model
+                </p>
+ 
+                <div class="prediction-breakdown" style="border-top: 1px solid var(--border-light); padding-top: 15px; margin-top: 15px;">
+                    <div class="breakdown-item">
+                        <span class="breakdown-label" style="font-size: 11px; color: var(--text-muted);">Confidence Range (±8%):</span>
+                        <strong class="breakdown-value" style="display: block; color: var(--text-primary); font-size: 13px; margin-top: 4px; font-family: var(--font-outfit);">
+                            ₹{{ last_prediction['price_low'] | indian_currency }} - ₹{{ last_prediction['price_high'] | indian_currency }}
+                        </strong>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="breakdown-label" style="font-size: 11px; color: var(--text-muted);">Unit Value:</span>
+                        <strong class="breakdown-value" style="display: block; color: var(--color-accent); font-size: 13px; margin-top: 4px; font-family: var(--font-outfit);">
+                            ₹{{ "{:,.2f}".format(last_prediction['price_per_sqft']) }} / Sq Ft
+                        </strong>
+                    </div>
+                </div>
+ 
+                <div style="text-align: left; margin-top: 20px; background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid var(--border-light);">
+                    <h4 style="font-size: 13px; color: var(--text-primary); margin-bottom: 5px; font-family: var(--font-outfit);">Analysis Summary:</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">
+                        This <strong style="color: var(--text-primary);">{{ last_prediction['property_type'] or 'property' }}</strong> features a {{ last_prediction['sqft_living'] }} sqft living space in the <strong style="color: var(--text-primary);">{{ last_prediction['location'] }}</strong> region. 
+                        With {{ last_prediction['bedrooms'] }} bedrooms, built in {{ last_prediction['year_built'] }}, it receives a quality grade score of {{ last_prediction['grade'] }}/12.
+                    </p>
+                </div>
+            {% else %}
+                <div style="padding: 40px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(99, 102, 241, 0.05); display: flex; align-items: center; justify-content: center; margin-bottom: 15px; border: 1px dashed var(--border-glass-active);">
+                        <svg width="32" height="32" fill="none" stroke="var(--color-primary)" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                    </div>
+                    <h3 style="font-size: 15px; color: var(--text-primary); margin-bottom: 5px;">No Previous Estimates</h3>
+                    <p style="font-size: 12px; color: var(--text-secondary); text-align: center; max-width: 220px; line-height: 1.5;">
+                        Valuations will appear here. Input parameters on the left to run an estimation.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- 2. AI Feature Importance Weights (Second on the right) -->
+        <div class="glass-panel" style="padding: 24px;">
+            <h3 style="font-size: 15px; margin-bottom: 15px; border-bottom: 1px solid var(--border-glass); padding-bottom: 8px; color: var(--color-primary); display: flex; align-items: center; gap: 6px;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+                AI Feature Importance Weights
+            </h3>
+            
+            <div class="importance-list">
+                {% for feat, imp in feature_importances %}
+                    <div class="importance-item">
+                        <div class="importance-header">
+                            <span style="font-family: monospace; font-size: 12px; color: var(--text-primary);">{{ feat }}</span>
+                            <span style="font-weight: bold; color: var(--color-accent);">{{ (imp * 100)|round(2) }}%</span>
+                        </div>
+                        <div class="importance-bar-bg">
+                            <div class="importance-bar-fill" style="width: {{ imp * 100 }}%"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateSliderValue(slider) {
+        const valSpan = document.getElementById(slider.id + '_val');
+        if (valSpan) {
+            valSpan.textContent = slider.value;
+        }
+    }
+</script>
+{% endblock %}

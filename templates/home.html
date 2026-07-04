@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block title %}BrickVision - Find Your Property's True Market Value{% endblock %}
+
+{% block extra_head %}
+<style>
+    .main-content {
+        padding: 0 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<style>
+    .hero-title, .hero-subtitle {
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+</style>
+<!-- Hero Section -->
+<div class="hero-container" style="background-image: url('{{ url_for('static', filename='images/house_hero_bg.jpg') }}');">
+    <div class="hero-overlay" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.7) 100%);"></div>
+    
+    <div class="hero-content card-3d-float">
+        <!-- Badge -->
+        <div class="hero-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align: middle;">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+            India's #1 AI Property Valuation Platform
+        </div>
+        
+        <!-- Main Title -->
+        <h1 class="hero-title">
+            {% if session.get('user_id') %}
+                <span style="color: #fbbf24; text-shadow: 0 4px 12px rgba(0, 0, 0, 0.9);">Welcome, {{ session.get('name') }}!</span><br>
+                <span>Find Your Property's True Market Value</span>
+            {% else %}
+                Find Your Property's<br>
+                <span>True Market Value</span>
+            {% endif %}
+        </h1>
+        
+        <!-- Subtitle -->
+        <p class="hero-subtitle">
+            Powered by Machine Learning. Instant predictions for 16+ cities.<br>
+            Trusted by thousands of buyers, sellers, and investors.
+        </p>
+        
+        <!-- CTA Action Buttons -->
+        <div class="hero-buttons">
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('predict') }}" class="btn btn-primary" style="padding: 14px 28px; font-size: 15px; border-radius: 30px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle; margin-right: 4px;">
+                        <path d="M21.21 15.89A10 10 0 118 2.83M22 12A10 10 0 0012 2v10z"/>
+                    </svg>
+                    AI Predict
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary" style="padding: 14px 28px; font-size: 15px; border-radius: 30px; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.25); color: white;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle; margin-right: 4px;">
+                        <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 000 20 14.5 14.5 0 000-20M2 12h20"/>
+                    </svg>
+                    Dashboard
+                </a>
+            {% elif session.get('is_admin') %}
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary" style="padding: 14px 28px; font-size: 15px; border-radius: 30px;">
+                    Admin Dashboard
+                </a>
+                <a href="/" class="btn btn-secondary" style="padding: 14px 28px; font-size: 15px; border-radius: 30px; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.25); color: white;">
+                    Home
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-primary" style="padding: 14px 28px; font-size: 15px; border-radius: 30px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle; margin-right: 4px;">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13.8 12H3"/>
+                    </svg>
+                    Login
+                </a>
+                <a href="{{ url_for('admin_login') }}" class="btn btn-secondary" style="padding: 14px 28px; font-size: 15px; border-radius: 30px; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.25); color: white;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle; margin-right: 4px;">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    Admin Login
+                </a>
+            {% endif %}
+        </div>
+        
+        <!-- Metrics -->
+        <div class="hero-metrics-bar">
+            <div class="hero-metric-item">
+                <span class="hero-metric-value">16+</span>
+                <span class="hero-metric-label">Cities Covered</span>
+            </div>
+            <div class="hero-metric-item">
+                <span class="hero-metric-value">99%</span>
+                <span class="hero-metric-label">Accuracy Rate</span>
+            </div>
+            <div class="hero-metric-item">
+                <span class="hero-metric-value">8,000+</span>
+                <span class="hero-metric-label">Properties Analysed</span>
+            </div>
+            <div class="hero-metric-item">
+                <span class="hero-metric-value">Free</span>
+                <span class="hero-metric-label">Always</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="padding: 40px; max-width: 1400px; margin: 0 auto; box-sizing: border-box;">
+
+<!-- Nice Points: Key Features of the Platform -->
+<div style="margin-top: 40px; margin-bottom: 60px;">
+    <h2 style="font-size: 28px; text-align: center; margin-bottom: 10px; font-family: var(--font-outfit); font-weight: 700;">Key Features</h2>
+    <p style="color: var(--text-secondary); text-align: center; font-size: 15px; margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto;">
+        Discover the powerful capabilities built directly into BrickVision to deliver precise, rapid market valuations.
+    </p>
+    
+    <div class="properties-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+        <!-- Feature 1 -->
+        <div class="glass-panel" style="padding: 30px; border-radius: 16px; display: flex; flex-direction: column; gap: 15px;">
+            <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(37,99,235,0.08); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                </svg>
+            </div>
+            <h3 style="font-size: 18px; font-weight: 600; font-family: var(--font-outfit);">Supervised Machine Learning</h3>
+            <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.6;">
+                Utilizes a highly optimized Random Forest Regressor trained on thousands of data points, ensuring objective, data-backed valuations over traditional guesswork.
+            </p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="glass-panel" style="padding: 30px; border-radius: 16px; display: flex; flex-direction: column; gap: 15px;">
+            <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(124,58,237,0.08); display: flex; align-items: center; justify-content: center; color: var(--color-secondary);">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"/>
+                </svg>
+            </div>
+            <h3 style="font-size: 18px; font-weight: 600; font-family: var(--font-outfit);">Multi-Dimensional Factors</h3>
+            <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.6;">
+                Inputs and evaluates 12+ unique parameters including geographic zone, living area square footage, grade, age, bedrooms, private pool status, and waterfront premium.
+            </p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="glass-panel" style="padding: 30px; border-radius: 16px; display: flex; flex-direction: column; gap: 15px;">
+            <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(2,132,199,0.08); display: flex; align-items: center; justify-content: center; color: var(--color-accent);">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
+                </svg>
+            </div>
+            <h3 style="font-size: 18px; font-weight: 600; font-family: var(--font-outfit);">Comprehensive Analytics</h3>
+            <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.6;">
+                Provides instant graphs, chronological trend lines, and location-based distribution pie charts that track your previous calculations in real-time.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Steps to Use the Application -->
+<div style="margin-top: 60px; margin-bottom: 60px; padding: 40px; background: white; border: 1px solid var(--border-light); border-radius: 20px;">
+    <h2 style="font-size: 28px; text-align: center; margin-bottom: 10px; font-family: var(--font-outfit); font-weight: 700;">How It Works</h2>
+    <p style="color: var(--text-secondary); text-align: center; font-size: 15px; margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto;">
+        Follow these four simple steps to estimate your property's value and analyze pricing trends.
+    </p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px; position: relative;">
+        <!-- Step 1 -->
+        <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--color-primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; font-family: var(--font-outfit); box-shadow: 0 4px 10px rgba(37,99,235,0.25);">
+                1
+            </div>
+            <h4 style="font-size: 16px; font-weight: 600; margin-top: 8px;">Create Account / Login</h4>
+            <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.5; max-width: 200px;">
+                Register your profile as a guest to unlock the prediction engine and database tracker.
+            </p>
+        </div>
+
+        <!-- Step 2 -->
+        <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--color-secondary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; font-family: var(--font-outfit); box-shadow: 0 4px 10px rgba(124,58,237,0.25);">
+                2
+            </div>
+            <h4 style="font-size: 16px; font-weight: 600; margin-top: 8px;">Provide Parameters</h4>
+            <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.5; max-width: 200px;">
+                Input the property dimensions, beds, baths, age, quality grade, and location zone details.
+            </p>
+        </div>
+
+        <!-- Step 3 -->
+        <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--color-accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; font-family: var(--font-outfit); box-shadow: 0 4px 10px rgba(2,132,199,0.25);">
+                3
+            </div>
+            <h4 style="font-size: 16px; font-weight: 600; margin-top: 8px;">Calculate AI Value</h4>
+            <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.5; max-width: 200px;">
+                Run the AI estimation to compute the exact pricing, unit values, and confidence margins.
+            </p>
+        </div>
+
+        <!-- Step 4 -->
+        <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--color-success); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; font-family: var(--font-outfit); box-shadow: 0 4px 10px rgba(16,185,129,0.25);">
+                4
+            </div>
+            <h4 style="font-size: 16px; font-weight: 600; margin-top: 8px;">Explore Analytics</h4>
+            <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.5; max-width: 200px;">
+                Directly review comparison charts, trend lines, and history logs on the Analytics panel.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Extra Featured Properties Listing -->
+<div style="margin-top: 60px; margin-bottom: 40px;">
+    <h2 style="font-size: 26px; text-align: center; margin-bottom: 10px;">Featured Valued Regions</h2>
+    <p style="color: var(--text-secondary); text-align: center; font-size: 14px; margin-bottom: 40px;">
+        Explore current AI-predicted baseline market rates for luxury, urban, and suburban properties.
+    </p>
+    
+    <div class="properties-grid">
+        <!-- Card 1 -->
+        <div class="glass-panel" style="overflow: hidden; border-radius: 15px;">
+            <div class="property-img" style="background-image: linear-gradient(185deg, rgba(37, 99, 235, 0.1), rgba(15, 23, 42, 0.45)), url('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80');"></div>
+            <div style="padding: 20px;">
+                <span class="pill-label" style="background: rgba(37,99,235,0.08); color: var(--color-primary); border-color: transparent; margin-bottom: 12px; display: inline-block;">Beachfront</span>
+                <h3 style="font-size: 18px; margin-bottom: 8px;">Oceanic Crest Villa</h3>
+                <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;">4 bedrooms · 3 bathrooms · 4,200 sqft · Waterfront</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-light); padding-top: 15px;">
+                    <span style="font-size: 12px; color: var(--text-muted);">AI Valuation</span>
+                    <strong style="color: var(--color-primary); font-size: 16px;">₹1.65 Cr</strong>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Card 2 -->
+        <div class="glass-panel" style="overflow: hidden; border-radius: 15px;">
+            <div class="property-img" style="background-image: linear-gradient(185deg, rgba(37, 99, 235, 0.1), rgba(15, 23, 42, 0.45)), url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80');"></div>
+            <div style="padding: 20px;">
+                <span class="pill-label" style="background: rgba(124,58,237,0.08); color: var(--color-secondary); border-color: transparent; margin-bottom: 12px; display: inline-block;">City Center</span>
+                <h3 style="font-size: 18px; margin-bottom: 8px;">Skyline Luxury Penthouse</h3>
+                <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;">3 bedrooms · 2 bathrooms · 2,400 sqft · High-Grade Quality</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-light); padding-top: 15px;">
+                    <span style="font-size: 12px; color: var(--text-muted);">AI Valuation</span>
+                    <strong style="color: var(--color-primary); font-size: 16px;">₹1.12 Cr</strong>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Card 3 -->
+        <div class="glass-panel" style="overflow: hidden; border-radius: 15px;">
+            <div class="property-img" style="background-image: linear-gradient(185deg, rgba(37, 99, 235, 0.1), rgba(15, 23, 42, 0.45)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80');"></div>
+            <div style="padding: 20px;">
+                <span class="pill-label" style="background: rgba(2,132,199,0.08); color: var(--color-accent); border-color: transparent; margin-bottom: 12px; display: inline-block;">Suburbs</span>
+                <h3 style="font-size: 18px; margin-bottom: 8px;">Greenwood Family Estate</h3>
+                <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;">5 bedrooms · 4 bathrooms · 5,100 sqft · Garage · Pool</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-light); padding-top: 15px;">
+                    <span style="font-size: 12px; color: var(--text-muted);">AI Valuation</span>
+                    <strong style="color: var(--color-primary); font-size: 16px;">₹98.00 Lakh</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

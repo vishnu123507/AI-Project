@@ -1,0 +1,107 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Inspect User - BrickVision{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-title">
+        <a href="{{ url_for('admin_users') }}" style="color: var(--color-primary); text-decoration: none; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px;">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Back to User list
+        </a>
+        <h1>Inspect Profile: {{ user['name'] }}</h1>
+        <p>System valuation records and user stats summary.</p>
+    </div>
+</div>
+
+<div class="charts-grid" style="grid-template-columns: 1fr 2fr; gap: 24px; margin-bottom: 35px;">
+    <!-- Profile specs -->
+    <div class="glass-panel" style="padding: 24px; height: fit-content;">
+        <div style="display: flex; flex-direction: column; align-items: center; text-align: center; border-bottom: 1px solid var(--border-glass); padding-bottom: 20px; margin-bottom: 20px;">
+            <div class="profile-avatar" style="width: 72px; height: 72px; font-size: 28px; margin-bottom: 15px; background: linear-gradient(135deg, var(--color-primary), var(--color-accent));">
+                {{ user['name'][0].upper() }}
+            </div>
+            <h3 style="font-size: 18px;">{{ user['name'] }}</h3>
+            <p style="color: var(--text-muted); font-size: 12px; margin-top: 4px;">{{ user['email'] }}</p>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-secondary);">Phone:</span>
+                <span>{{ user['phone'] or 'Not set' }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-secondary);">Country:</span>
+                <span>{{ user['country'] or 'Not set' }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-secondary);">Age / Gender:</span>
+                <span>{{ user['age'] }} yrs / {{ user['gender'] }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-secondary);">Join Date:</span>
+                <span>{{ user['created_at'] }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-glass);">
+                <span style="color: var(--text-secondary); font-weight: bold;">Valuations Run:</span>
+                <span style="color: var(--color-accent); font-weight: bold;">{{ predictions|length }}</span>
+            </div>
+        </div>
+        
+        <form action="{{ url_for('admin_delete_user', user_id=user['id']) }}" method="POST" onsubmit="return confirm('Wipe user profile? This action is non-reversible.')" style="margin-top: 25px;">
+            <button type="submit" class="btn btn-danger" style="width: 100%;">
+                Deactivate Profile Account
+            </button>
+        </form>
+    </div>
+
+    <!-- Predictions History list -->
+    <div class="glass-panel" style="padding: 24px;">
+        <h3 style="font-size: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--border-glass); padding-bottom: 8px;">
+            Valuation History Logs
+        </h3>
+        
+        {% if predictions %}
+            <div class="table-responsive">
+                <table class="custom-table" style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Valuation Date</th>
+                            <th>Space Details</th>
+                            <th>Zone</th>
+                            <th style="text-align: right;">Valued Outcome</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in predictions %}
+                            <tr>
+                                <td style="color: var(--text-secondary); white-space: nowrap; font-size: 12px;">
+                                    {{ p['created_at'] }}
+                                </td>
+                                <td>
+                                    <div style="display: flex; flex-direction: column; gap: 2px; font-size: 13px;">
+                                        <span><strong>{{ p['sqft_living'] }}</strong> sqft · {{ p['property_type'] or 'House' }}</span>
+                                        <span style="font-size: 11px; color: var(--text-muted);">Built: {{ p['year_built'] }} · Cond: {{ p['condition'] }}/5</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="pill-label" style="background: rgba(255, 255, 255, 0.05); padding: 2px 8px; font-size: 11px; border-radius: 20px;">
+                                        {{ p['location'] }}
+                                    </span>
+                                </td>
+                                <td style="text-align: right; color: var(--color-accent); font-weight: bold; font-family: var(--font-outfit); font-size: 15px;">
+                                    ₹{{ p['predicted_price'] | indian_currency }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+                User has not performed any property valuations.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
